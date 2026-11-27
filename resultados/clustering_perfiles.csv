@@ -1,0 +1,4 @@
+segmento,n,tasa_compra,Age,Annual_Income_USD,Daily_Commute_km,Number_of_Cars_Owned,Charging_Stations_Near_Home,Charging_Stations_Near_Work,Environmental_Concern_Level,Gender,City_Type,Current_Car_Type,Home_Charging_Possible,Subsidy_Available,Range_Anxiety_Level
+0,146922,0.181,46.935,85065.807,30.74,1.722,8.194,11.728,2.934,Male (55%),Urban (99%),Sedan (46%),No (55%),Yes (62%),Low (100%)
+1,215457,0.195,47.107,85177.699,31.172,1.704,2.676,4.119,2.972,Male (54%),Suburban (66%),Sedan (45%),Yes (98%),Yes (64%),Low (100%)
+2,38820,0.04,46.916,81071.957,42.968,1.713,5.328,6.817,2.725,Male (57%),Urban (66%),Sedan (46%),No (98%),Yes (60%),Medium (97%)

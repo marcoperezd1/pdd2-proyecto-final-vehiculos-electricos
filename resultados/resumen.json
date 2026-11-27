@@ -1,0 +1,266 @@
+{
+  "archivo": "train.csv",
+  "filas_utilizables": 668665,
+  "semilla": 42,
+  "clase_positiva": "Yes",
+  "pca_componentes": 16,
+  "pca_varianza": 0.968706488609314,
+  "modelo_elegido_en_validacion": "XGBoost | Sin PCA",
+  "umbral": 0.713971734046936,
+  "metricas_validacion": [
+    {
+      "Modelo": "XGBoost | Sin PCA",
+      "AP": 0.7569768275356317,
+      "ROC_AUC": 0.9412679178930672,
+      "F1_Yes": 0.7150239307438553,
+      "Precision_Yes": 0.6445834909065906,
+      "Recall_Yes": 0.8027487583490324,
+      "Accuracy": 0.8882474781841431,
+      "Balanced_accuracy": 0.8545439706654971,
+      "F1_umbral_defecto": 0.6850754180521421,
+      "Umbral_validacion": 0.713971734046936
+    },
+    {
+      "Modelo": "Regresion logistica | PCA 95%",
+      "AP": 0.7433189779816481,
+      "ROC_AUC": 0.9379211564783521,
+      "F1_Yes": 0.7062839468919735,
+      "Precision_Yes": 0.6311514089254415,
+      "Recall_Yes": 0.8017211851344408,
+      "Accuracy": 0.8835440766303007,
+      "Balanced_accuracy": 0.8512895768664857,
+      "F1_umbral_defecto": 0.6848844063134455,
+      "Umbral_validacion": 0.7011778390353983
+    },
+    {
+      "Modelo": "Regresion logistica | Sin PCA",
+      "AP": 0.7432581636437333,
+      "ROC_AUC": 0.9379487456791952,
+      "F1_Yes": 0.7063295880149812,
+      "Precision_Yes": 0.6277126880575157,
+      "Recall_Yes": 0.8074584689159102,
+      "Accuracy": 0.8827364973491958,
+      "Balanced_accuracy": 0.853061975880534,
+      "F1_umbral_defecto": 0.6851684988286177,
+      "Umbral_validacion": 0.6942964161937896
+    },
+    {
+      "Modelo": "SVM lineal | PCA 95%",
+      "AP": 0.7431023524987163,
+      "ROC_AUC": 0.9378172982110825,
+      "F1_Yes": 0.7060688838373226,
+      "Precision_Yes": 0.6374297244162384,
+      "Recall_Yes": 0.7912741907860935,
+      "Accuracy": 0.884942385200362,
+      "Balanced_accuracy": 0.8480184791958317,
+      "F1_umbral_defecto": 0.6815120185675101,
+      "Umbral_validacion": 0.31857375406949273
+    },
+    {
+      "Modelo": "SVM lineal | Sin PCA",
+      "AP": 0.7430337796105073,
+      "ROC_AUC": 0.9378448140982906,
+      "F1_Yes": 0.7060089889337916,
+      "Precision_Yes": 0.6315629434421245,
+      "Recall_Yes": 0.8003510875149854,
+      "Accuracy": 0.8835889421459177,
+      "Balanced_accuracy": 0.8507766653679731,
+      "F1_umbral_defecto": 0.6818631987401166,
+      "Umbral_validacion": 0.30133940631049383
+    },
+    {
+      "Modelo": "Red neuronal | Sin PCA",
+      "AP": 0.7421854072682353,
+      "ROC_AUC": 0.9378503289128169,
+      "F1_Yes": 0.7073654227371582,
+      "Precision_Yes": 0.6424850540153131,
+      "Recall_Yes": 0.7868213735228635,
+      "Accuracy": 0.8863033058407424,
+      "Balanced_accuracy": 0.8470876303275733,
+      "F1_umbral_defecto": 0.6790660482968175,
+      "Umbral_validacion": 0.7261955142021179
+    },
+    {
+      "Modelo": "Red neuronal | PCA 95%",
+      "AP": 0.7418707957244143,
+      "ROC_AUC": 0.9377135830799567,
+      "F1_Yes": 0.7069810165339865,
+      "Precision_Yes": 0.6391695501730104,
+      "Recall_Yes": 0.7908888508306217,
+      "Accuracy": 0.8855032041455736,
+      "Balanced_accuracy": 0.8482063232744663,
+      "F1_umbral_defecto": 0.6746995562433871,
+      "Umbral_validacion": 0.7440449595451355
+    },
+    {
+      "Modelo": "XGBoost | PCA 95%",
+      "AP": 0.7416343472667907,
+      "ROC_AUC": 0.9376605274765051,
+      "F1_Yes": 0.7071655927334835,
+      "Precision_Yes": 0.6467622834422039,
+      "Recall_Yes": 0.7800137009761946,
+      "Accuracy": 0.8871781833952727,
+      "Balanced_accuracy": 0.8449340545251702,
+      "F1_umbral_defecto": 0.6804611006607824,
+      "Umbral_validacion": 0.7387994527816772
+    }
+  ],
+  "metricas_test": [
+    {
+      "Modelo": "XGBoost | Sin PCA",
+      "AP": 0.754982699628727,
+      "ROC_AUC": 0.9414391936720984,
+      "F1_Yes": 0.714318276792159,
+      "Precision_Yes": 0.6419597132127006,
+      "Recall_Yes": 0.8050607980818634,
+      "Accuracy": 0.8875371075202082,
+      "Balanced_accuracy": 0.8550250310747793
+    },
+    {
+      "Modelo": "Regresion logistica | PCA 95%",
+      "AP": 0.7397396288629452,
+      "ROC_AUC": 0.9379214834804372,
+      "F1_Yes": 0.7045667754887613,
+      "Precision_Yes": 0.6270790194375793,
+      "Recall_Yes": 0.8039047782154478,
+      "Accuracy": 0.8822579318492818,
+      "Balanced_accuracy": 0.8513711991859105
+    },
+    {
+      "Modelo": "Regresion logistica | Sin PCA",
+      "AP": 0.7397877315168275,
+      "ROC_AUC": 0.9379463302082758,
+      "F1_Yes": 0.7041975124470882,
+      "Precision_Yes": 0.62376531994318,
+      "Recall_Yes": 0.8084432265798939,
+      "Accuracy": 0.8813830542947515,
+      "Balanced_accuracy": 0.8526302491470548
+    },
+    {
+      "Modelo": "SVM lineal | PCA 95%",
+      "AP": 0.7395528086284403,
+      "ROC_AUC": 0.9378209995798811,
+      "F1_Yes": 0.7040258260539308,
+      "Precision_Yes": 0.6325757575757576,
+      "Recall_Yes": 0.7936718616201405,
+      "Accuracy": 0.8834543455990668,
+      "Balanced_accuracy": 0.8480621826560164
+    },
+    {
+      "Modelo": "SVM lineal | Sin PCA",
+      "AP": 0.7396217372626561,
+      "ROC_AUC": 0.9378504371377064,
+      "F1_Yes": 0.7041274493227376,
+      "Precision_Yes": 0.6273223312020888,
+      "Recall_Yes": 0.8023634183935605,
+      "Accuracy": 0.8822354990914734,
+      "Balanced_accuracy": 0.8507500069399695
+    },
+    {
+      "Modelo": "Red neuronal | Sin PCA",
+      "AP": 0.7392498141070148,
+      "ROC_AUC": 0.9381288243310866,
+      "F1_Yes": 0.7067006457299431,
+      "Precision_Yes": 0.6395796483196338,
+      "Recall_Yes": 0.7895615687617743,
+      "Accuracy": 0.8855405920752544,
+      "Balanced_accuracy": 0.8477057596927728
+    },
+    {
+      "Modelo": "Red neuronal | PCA 95%",
+      "AP": 0.737687748221278,
+      "ROC_AUC": 0.9379199630952972,
+      "F1_Yes": 0.7065080635937321,
+      "Precision_Yes": 0.636760360112707,
+      "Recall_Yes": 0.7934149683164925,
+      "Accuracy": 0.8848750869269365,
+      "Balanced_accuracy": 0.8488216021357234
+    },
+    {
+      "Modelo": "XGBoost | PCA 95%",
+      "AP": 0.7392038611742319,
+      "ROC_AUC": 0.9382385246089194,
+      "F1_Yes": 0.7060805577072037,
+      "Precision_Yes": 0.6445693678404751,
+      "Recall_Yes": 0.7805703031340983,
+      "Accuracy": 0.8865052006610186,
+      "Balanced_accuracy": 0.844745772892144
+    },
+    {
+      "Modelo": "Referencia: siempre No",
+      "AP": 0.1746464971248682,
+      "ROC_AUC": 0.5,
+      "F1_Yes": 0.0,
+      "Precision_Yes": 0.0,
+      "Recall_Yes": 0.0,
+      "Accuracy": 0.8253535028751318,
+      "Balanced_accuracy": 0.5
+    }
+  ],
+  "entrenamiento": [
+    {
+      "Modelo": "Regresion logistica | Sin PCA",
+      "Filas_train": 401199,
+      "Dimensiones": 24,
+      "Segundos_ajuste_y_score_val": 0.9466720050000106,
+      "Iteraciones_o_arboles": 16,
+      "Avisos": ""
+    },
+    {
+      "Modelo": "SVM lineal | Sin PCA",
+      "Filas_train": 401199,
+      "Dimensiones": 24,
+      "Segundos_ajuste_y_score_val": 2.7562782210000023,
+      "Iteraciones_o_arboles": 6,
+      "Avisos": ""
+    },
+    {
+      "Modelo": "XGBoost | Sin PCA",
+      "Filas_train": 401199,
+      "Dimensiones": 24,
+      "Segundos_ajuste_y_score_val": 6.213361689999999,
+      "Iteraciones_o_arboles": 350,
+      "Avisos": ""
+    },
+    {
+      "Modelo": "Red neuronal | Sin PCA",
+      "Filas_train": 401199,
+      "Dimensiones": 24,
+      "Segundos_ajuste_y_score_val": 8.118770761000007,
+      "Iteraciones_o_arboles": 27,
+      "Avisos": ""
+    },
+    {
+      "Modelo": "Regresion logistica | PCA 95%",
+      "Filas_train": 401199,
+      "Dimensiones": 16,
+      "Segundos_ajuste_y_score_val": 0.7528510490000144,
+      "Iteraciones_o_arboles": 15,
+      "Avisos": ""
+    },
+    {
+      "Modelo": "SVM lineal | PCA 95%",
+      "Filas_train": 401199,
+      "Dimensiones": 16,
+      "Segundos_ajuste_y_score_val": 1.6909490960000255,
+      "Iteraciones_o_arboles": 6,
+      "Avisos": ""
+    },
+    {
+      "Modelo": "XGBoost | PCA 95%",
+      "Filas_train": 401199,
+      "Dimensiones": 16,
+      "Segundos_ajuste_y_score_val": 6.126900551000006,
+      "Iteraciones_o_arboles": 350,
+      "Avisos": ""
+    },
+    {
+      "Modelo": "Red neuronal | PCA 95%",
+      "Filas_train": 401199,
+      "Dimensiones": 16,
+      "Segundos_ajuste_y_score_val": 5.748304418000004,
+      "Iteraciones_o_arboles": 18,
+      "Avisos": ""
+    }
+  ]
+}

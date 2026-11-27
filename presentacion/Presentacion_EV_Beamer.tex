@@ -1,0 +1,496 @@
+% Presentación del proyecto Predicting Electric Vehicle Purchases (Kaggle Playground S6E9),
+% adaptada a la plantilla Beamer del equipo. Compilar con pdfLaTeX.
+% Mantener las carpetas figuras/ e imgs/ junto a este archivo.
+% 18 láminas principales + cierre: 13 minutos. Anexos: para preguntas.
+% Las marcas \alert{[completar]} señalan datos que solo el equipo conoce (sesiones de avance).
+\PassOptionsToPackage{dvipsnames,table}{xcolor}
+\documentclass[aspectratio=169]{beamer}
+\usepackage[spanish]{babel}
+\mode<presentation>{
+  \usetheme{default}
+  \usecolortheme{default}
+  \usefonttheme{default}
+  \setbeamertemplate{navigation symbols}{}
+  \setbeamertemplate{caption}[numbered]
+  \setbeamertemplate{footline}[frame number]
+}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx,booktabs,tabularx,array,amsmath}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+% Datos importantes: azul y negrita.
+\newcommand{\dato}[1]{\textcolor{blue}{\textbf{#1}}}
+\newcommand{\VP}{\mathrm{VP}}
+\newcommand{\VN}{\mathrm{VN}}
+\newcommand{\FP}{\mathrm{FP}}
+\newcommand{\FN}{\mathrm{FN}}
+\setbeameroption{hide notes}
+% Para mostrar notas, sustituir la línea anterior por:
+% \setbeameroption{show notes on second screen=right}
+\title[Compra de vehículos eléctricos]{Predicting Electric Vehicle Purchases}
+\subtitle{¿A quién contactar para impulsar la venta de autos eléctricos?}
+\author{Consuelo Rodríguez Q. \& Marco Pérez D.}
+\institute{Universidad de O'Higgins}
+\date{16 de noviembre de 2026}
+\begin{document}
+
+% 1. 0:00–0:20 · 20 segundos.
+\begin{frame}
+\titlepage
+\note{0:00--0:20 · 20 segundos. Presentamos un modelo que estima la probabilidad de que una persona compre un vehículo eléctrico, para decidir a quién contactar primero en una campaña comercial. Comparamos cinco familias de modelos bajo un mismo protocolo, elegimos por ROC-AUC en validación, medimos en un test reservado y explicamos el modelo con SHAP. Terminamos con una recomendación de negocio y sus límites.}
+\end{frame}
+
+% 2. 0:20–1:20 · 60 segundos. Rúbrica 8: caso de negocio.
+\begin{frame}{Caso de negocio: una campaña con capacidad limitada}
+\small
+\begin{tabularx}{\textwidth}{@{}p{2.6cm}Y@{}}
+\toprule
+\textbf{Quién usa el modelo} & Equipo comercial de una marca o concesionario de EV (o un programa público de electromovilidad).\\[1mm]
+\textbf{Qué decisión cambia} & A quién contactar primero: llamada, invitación a prueba de manejo, información del subsidio. La capacidad de contacto es limitada.\\[1mm]
+\textbf{Costo de usar el modelo} & Un \textit{score} por cliente a partir de 13 variables ya disponibles; reentrenar toma segundos.\\[1mm]
+\textbf{Falso positivo} & Contactar a quien no compra: costo de contacto $c$ (tiempo, llamada, visita).\\[1mm]
+\textbf{Falso negativo} & No contactar a quien sí compraría: venta en riesgo, margen $m \gg c$.\\
+\bottomrule
+\end{tabularx}
+\par\medskip
+Asimetría: perder un comprador cuesta más que una llamada de sobra. Por eso priorizamos \textbf{recall} y evaluamos por \textbf{capacidad de contacto}.
+\note{0:20--1:20 · 60 segundos. El usuario del modelo es un equipo comercial que no puede contactar a todos los clientes potenciales. La decisión que cambia es el orden de contacto: a quién llamar o invitar primero. Usar el modelo es barato: requiere trece variables que ya están en la base y se reentrena en segundos. Los errores no cuestan lo mismo. Un falso positivo es una llamada que no termina en venta. Un falso negativo es un comprador que no fue contactado y puede comprar en otra parte. Como el margen de una venta supera con holgura el costo de un contacto, preferimos capturar más compradores aunque algunos contactos sobren. Esto guía la métrica y el umbral. Los datos son sintéticos y no traen costos; las cifras de costo y margen deben venir del negocio.}
+\end{frame}
+
+% 3. 1:20–2:05 · 45 segundos.
+\begin{frame}{Datos: \dato{668.665} clientes, \dato{13} predictores}
+\begin{columns}[T,onlytextwidth]
+\column{0.55\textwidth}
+\textbf{Objetivo:} \texttt{Will\_Buy\_EV} (Yes/No).
+\par\medskip
+\begin{itemize}
+  \item 7 numéricas: edad, ingreso, trayecto diario, autos, cargadores cerca de casa y trabajo, nivel de conciencia ambiental.
+  \item 6 categóricas: género, tipo de ciudad, tipo de auto, carga en casa, subsidio disponible, ansiedad por autonomía.
+  \item Sin NA ni duplicados; \texttt{id} no se usa como predictor.
+\end{itemize}
+\column{0.42\textwidth}
+\includegraphics[width=\linewidth]{figuras/clases.pdf}
+\small Positivo: Yes, \dato{17,5\%} (116.779). Negativo: No, 82,5\%.
+\end{columns}
+\note{1:20--2:05 · 45 segundos. El archivo train de la competencia tiene 668.665 registros y 15 columnas: identificador, objetivo y trece predictores. Siete son numéricos y seis categóricos con dos a cuatro niveles. No hay valores ausentes ni duplicados, aunque el pipeline igual imputa por si aparecen. La clase positiva, Yes, es el 17,5\%: hay desbalance, y eso condiciona la validación estratificada y el uso de pesos de clase. Los datos son sintéticos, generados por Kaggle a partir de un dataset pequeño de adopción de EV; describen asociaciones plausibles, no una población real.}
+\end{frame}
+
+% 4. 2:05–3:10 · 65 segundos. Rúbrica 1: metodología declarada.
+\begin{frame}{Metodología declarada}
+\small
+\begin{tabularx}{\textwidth}{@{}p{2.4cm}Y@{}}
+\toprule
+\textbf{Preparación} & Imputación (mediana/moda), one-hot y estandarización, ajustadas \textbf{solo en train}.\\[1mm]
+\textbf{Modelos} & Regresión logística, SVM lineal, XGBoost, red neuronal (MLP 32--16) y CatBoost; todos con pesos de clase balanceados.\\[1mm]
+\textbf{Validación} & Partición estratificada 60/20/20 con semilla fija; mismas filas para los cinco modelos.\\[1mm]
+\textbf{Métrica rectora} & \dato{ROC-AUC} en validación (la métrica de la competencia). Complementos: AP, F1, recall y precisión de Yes.\\[1mm]
+\textbf{Criterio de éxito} & Encontrar el modelo con las \textbf{mejores métricas} (ROC-AUC como rectora) y \textbf{explicable}, para sustentar el caso de negocio.\\
+\bottomrule
+\end{tabularx}
+\par\medskip
+\textbf{Alternativas descartadas:} PCA al 95\% (no mejoró ningún modelo y resta interpretabilidad); accuracy como métrica (\dato{82,5\%} prediciendo siempre No); SVM con kernel (inviable en 400 mil filas).
+\note{2:05--3:10 · 65 segundos. Declaramos el proceso completo antes de ver test. La preparación imputa, codifica y escala con parámetros aprendidos solo en train, para evitar fuga de información. Comparamos cinco familias: dos lineales, dos de boosting y una red, todas con pesos de clase por el desbalance. La validación usa una partición estratificada 60-20-20 con semilla 42. La métrica rectora es ROC-AUC porque es la métrica oficial de la competencia y mide la calidad del ordenamiento, que es lo que el negocio necesita para priorizar contactos. Como criterio de éxito declaramos encontrar el modelo con las mejores métricas y a la vez explicable para el caso de negocio; lo operacionalizamos con ROC-AUC como métrica rectora y SHAP como herramienta de explicación. Descartamos PCA tras probarlo, accuracy porque un modelo trivial ya logra 82,5\%, y SVM con kernel por costo computacional.}
+\end{frame}
+
+% 5. 3:10–3:55 · 45 segundos. Rúbrica 3: rigor de la validación.
+\begin{frame}{Partición estratificada y protocolo común}
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Conjunto & Filas & Yes & \% Yes\\\midrule
+Train (60\%) & \dato{401.199} & 70.067 & \dato{17,46}\\
+Validación (20\%) & \dato{133.733} & 23.356 & \dato{17,46}\\
+Test (20\%) & \dato{133.733} & 23.356 & \dato{17,46}\\\bottomrule
+\end{tabular}
+\end{center}
+\par\medskip
+\begin{itemize}
+  \item \textbf{Validación} elige modelo y umbral; \textbf{test} se abre una sola vez al final.
+  \item Cada modelo tiene su preprocesamiento, pero las filas son las mismas.
+  \item No hay variable temporal: la partición aleatoria estratificada es la adecuada.
+  \item Sin validación cruzada: con 134 mil filas de validación, el error de muestreo del ROC-AUC es $\sim 10^{-4}$ (bootstrap).
+\end{itemize}
+\note{3:10--3:55 · 45 segundos. La estratificación mantiene el 17,46\% de Yes en los tres conjuntos. Validación sirve para elegir el modelo y el umbral; test se usa una sola vez, al final, para informar el desempeño. Los cinco modelos ven exactamente las mismas filas, aunque CatBoost reciba las columnas originales y los demás la versión codificada. No hay fecha en los datos, así que no corresponde partición temporal. No usamos validación cruzada: con más de cien mil filas por conjunto, el intervalo bootstrap del ROC-AUC tiene ancho de una diezmilésima, por lo que una sola partición es suficiente para ordenar modelos.}
+\end{frame}
+
+% 6. 3:55–4:40 · 45 segundos.
+\begin{frame}{Exploración: dos variables dominan la separación}
+\centering
+\includegraphics[width=\textwidth]{figuras/eda_principal.pdf}
+\raggedright\small
+\begin{itemize}
+  \item Conciencia ambiental: $d$ de Cohen \dato{$=1{,}38$}; de \dato{0,6\%} de Yes en nivel 1 a \dato{51,8\%} en nivel 5.
+  \item Subsidio disponible: \dato{27,5\%} de Yes frente a \dato{0,6\%} sin subsidio.
+  \item Ingreso: \dato{$d=0{,}61$}. El resto de las numéricas: $|d|<0{,}13$.
+\end{itemize}
+\note{3:55--4:40 · 45 segundos. El tamaño de efecto de Cohen compara las medias de Yes y No en unidades de desviación estándar. La conciencia ambiental tiene d igual a 1,38: la tasa de compra sube de 0,6\% en el nivel uno a 51,8\% en el nivel cinco. El ingreso tiene d igual a 0,61. Las otras numéricas apenas separan. Entre las categóricas, el subsidio es decisivo: sin subsidio disponible compra el 0,6\%; con subsidio, el 27,5\%. Carga en casa también eleva la tasa, de 12,7\% a 19,6\%. Son asociaciones marginales en datos sintéticos: no prueban causalidad ni reemplazan al modelo, que combina todas las variables.}
+\end{frame}
+
+% 7. 4:40–5:25 · 45 segundos.
+\begin{frame}{Cinco familias bajo el mismo protocolo}
+\small
+\begin{tabularx}{\textwidth}{@{}p{2.6cm}YY@{}}
+\toprule
+\textbf{Modelo} & \textbf{Configuración inicial} & \textbf{Motivo}\\\midrule
+Regresión logística & $C=1$, pesos balanceados & Referencia lineal e interpretable.\\[1mm]
+SVM lineal & \texttt{LinearSVC}, $C=1$ & Otro separador lineal; usa \texttt{decision\_function}.\\[1mm]
+XGBoost & 350 árboles, prof. 5, $\eta=0{,}06$, \texttt{scale\_pos\_weight} & No linealidades e interacciones.\\[1mm]
+Red neuronal & MLP 32--16, Adam, \textit{early stopping} & Representación flexible.\\[1mm]
+CatBoost & 500 iter., prof. 6, $\eta=0{,}08$, \texttt{cat\_features} & Codifica categóricas sin one-hot.\\
+\bottomrule
+\end{tabularx}
+\par\medskip
+Sin búsqueda de hiperparámetros: comparamos configuraciones iniciales razonables. Tiempos de ajuste: \dato{1 a 6 s}, salvo CatBoost (\dato{109 s}).
+\note{4:40--5:25 · 45 segundos. Las cinco familias reciben las mismas filas. Los cuatro primeros modelos usan la matriz codificada de 24 columnas; CatBoost recibe las 13 columnas originales y codifica las categóricas internamente con estadísticas calculadas solo en train. Todos corrigen el desbalance con pesos de clase. No hicimos búsqueda de hiperparámetros: cada modelo lleva una configuración inicial razonable, lo que es una limitación declarada. Los tiempos de ajuste van de un segundo para la logística a seis para XGBoost y la red; CatBoost tarda 109 segundos en dos núcleos.}
+\end{frame}
+
+% 8. 5:25–6:05 · 40 segundos.
+\begin{frame}{Métrica rectora y elección del umbral}
+\[
+\text{ROC-AUC} = P\big(\text{score}(\text{comprador}) > \text{score}(\text{no comprador})\big)
+\]
+\begin{enumerate}
+  \item Ordenar los modelos por ROC-AUC en validación (usa el score continuo, no el umbral).
+  \item Para el ganador, elegir el umbral que maximiza $F_1$ de Yes en validación.
+  \item Reportar test con ese umbral, sin volver a ajustar.
+\end{enumerate}
+\par\medskip
+\begin{itemize}
+  \item ROC-AUC mide \textbf{ordenamiento}: justo lo que necesita una lista de contactos priorizada.
+  \item Los scores de XGBoost con pesos de clase \textbf{no son probabilidades calibradas}; por eso el umbral óptimo resulta \dato{0,714} y no 0,5.
+\end{itemize}
+\note{5:25--6:05 · 40 segundos. ROC-AUC es la probabilidad de que el modelo asigne mayor score a un comprador que a un no comprador elegidos al azar. Un ROC-AUC de 0,94 significa que en el 94\% de esos pares el orden es correcto. Es la métrica adecuada porque el negocio usará el modelo para ordenar una lista. El umbral se fija después, maximizando F1 de Yes en validación, y se aplica a test sin ajustes. Como entrenamos con pesos de clase, los scores están desplazados hacia Yes y no son probabilidades calibradas: el umbral óptimo queda en 0,714. En el anexo comparamos con 0,5.}
+\end{frame}
+
+% 9. 6:05–7:00 · 55 segundos. Rúbrica 4: resultados.
+\begin{frame}{Comparación en validación: empate técnico entre boostings}
+\begin{columns}[c,onlytextwidth]
+\column{0.5\textwidth}
+\includegraphics[width=\linewidth]{figuras/roc_auc_modelos.pdf}
+\column{0.48\textwidth}
+\scriptsize
+\begin{tabular}{lrrr}
+\toprule
+Modelo & AUC val & AP & $F_1$\\\midrule
+\dato{XGBoost} & \dato{0,9413} & \dato{0,757} & \dato{0,715}\\
+CatBoost & \dato{0,9412} & 0,756 & 0,714\\
+Reg. logística & 0,9379 & 0,743 & 0,706\\
+Red neuronal & 0,9379 & 0,742 & 0,707\\
+SVM lineal & 0,9378 & 0,743 & 0,706\\\bottomrule
+\end{tabular}
+\normalsize
+\par\medskip
+\small
+XGBoost $-$ CatBoost $=+0{,}0001$; IC 95\% bootstrap: $[-0{,}0001;\ +0{,}0002]$ $\Rightarrow$ \dato{empate}.
+\par\smallskip
+Boosting $-$ lineales \dato{$=+0{,}0034$}: pequeña pero consistente en AP y $F_1$.
+\end{columns}
+\note{6:05--7:00 · 55 segundos. XGBoost obtiene el mayor ROC-AUC de validación, 0,9413, y CatBoost 0,9412. La diferencia es una diezmilésima y el intervalo bootstrap pareado incluye el cero: los dos boostings están empatados. Los tres modelos restantes quedan en 0,938, tres milésimas por debajo; esa brecha se repite en AP y F1, así que los árboles aportan algo real, aunque pequeño. Elegimos XGBoost por la regla declarada, mayor ROC-AUC de validación, y porque entrena 18 veces más rápido que CatBoost. Los puntos naranjos muestran test, que confirma el mismo orden.}
+\end{frame}
+
+% 10. 7:00–7:50 · 50 segundos.
+\begin{frame}{Test: \dato{80,5\%} de los compradores detectados}
+Test: 133.733 clientes; XGBoost; umbral \dato{0,714} fijado en validación.
+\par\medskip
+\begin{columns}[c,onlytextwidth]
+\column{0.56\textwidth}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrr}
+\toprule
+Clase real & Predice Yes & Predice No\\\midrule
+Compra (Yes) & \dato{18.803 VP} & \alert{4.553 FN}\\[1mm]
+No compra (No) & 10.487 FP & 99.890 VN\\\bottomrule
+\end{tabular}
+\column{0.40\textwidth}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lr}
+ROC-AUC & \dato{0,9414}\\
+AP & 0,755\\
+Recall de Yes & \dato{80,5\%}\\
+Precisión de Yes & \dato{64,2\%}\\
+$F_1$ de Yes & 0,714\\
+Accuracy & 88,8\%\\
+Accuracy ``siempre No'' & 82,5\%
+\end{tabular}
+\end{columns}
+\par\bigskip
+\textbf{Criterio de éxito:} XGBoost logra las mejores métricas de los cinco modelos y SHAP lo hace explicable: \dato{cumplido}; la ventaja sobre la logística es modesta.
+\note{7:00--7:50 · 50 segundos. En test, con el umbral fijado en validación, XGBoost detecta 18.803 de los 23.356 compradores: recall de 80,5\%. Deja 4.553 compradores sin marcar y marca 10.487 no compradores. De cada diez clientes marcados, seis compran. El ROC-AUC de test es 0,9414, idéntico al de validación: no hay sobreajuste a la partición. Accuracy es 88,8\%, pero predecir siempre No ya daría 82,5\%, así que no es una métrica informativa aquí. El criterio de éxito se cumple: XGBoost logra las mejores métricas y las láminas siguientes muestran su explicación con SHAP. Somos honestos en que la ventaja sobre el modelo lineal es de tres milésimas de AUC.}
+\end{frame}
+
+% 11. 7:50–8:35 · 45 segundos. Rúbrica 4: lectura de errores.
+\begin{frame}{¿Qué tipo de cliente falla el modelo?}
+\small
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+Tipo & $n$ & $\bar P(\text{Yes})$ & Conciencia media & Ingreso medio & Con subsidio\\\midrule
+VP & 18.803 & 0,90 & 4,64 & 103.030 & 100\%\\
+\alert{FN} & 4.553 & 0,47 & \alert{3,34} & 82.432 & 93,5\%\\
+\alert{FP} & 10.487 & 0,85 & 4,32 & 96.453 & 100\%\\
+VN & 99.890 & 0,11 & 2,46 & 80.292 & 50,4\%\\\bottomrule
+\end{tabular}
+\end{center}
+\par\medskip
+\begin{itemize}
+  \item \textbf{Falsos negativos:} compradores con conciencia ambiental media (\dato{3,3}) e ingreso cercano al promedio; su score medio (\dato{0,47}) queda bajo el umbral.
+  \item \textbf{Falsos positivos:} se parecen a los compradores (conciencia \dato{4,3}, subsidio, ingreso alto): el modelo no tiene información para distinguirlos.
+  \item El 6,5\% de los FN no tiene subsidio: el modelo casi nunca marca Yes sin subsidio.
+\end{itemize}
+\note{7:50--8:35 · 45 segundos. Miramos quién queda en cada celda. Los falsos negativos son compradores de perfil intermedio: conciencia ambiental 3,3 en promedio, ingreso cercano a la media y score medio de 0,47, bajo el umbral. Son compradores que no se parecen al comprador típico. Los falsos positivos, en cambio, tienen el perfil del comprador: conciencia alta, subsidio e ingreso alto, pero no compraron. Con estas trece variables el modelo no puede separarlos; haría falta información adicional, por ejemplo intención declarada o historial. También vemos que casi ningún cliente sin subsidio recibe score alto, lo que vuelve al subsidio un filtro de facto.}
+\end{frame}
+
+% 12. 8:35–9:30 · 55 segundos. Rúbrica 5: interpretación global.
+\begin{frame}{SHAP global: qué usa XGBoost para decidir}
+\centering
+\includegraphics[width=\textwidth,height=5.6cm,keepaspectratio]{figuras/shap_beeswarm.pdf}\par
+\raggedright\small
+5.000 clientes de validación; \texttt{TreeExplainer} exacto; valores en log-odds de Yes, agregados por variable original.
+Media de $|\mathrm{SHAP}|$: conciencia \dato{1,76}; subsidio \dato{1,67}; ingreso \dato{0,58}; ansiedad de autonomía 0,19; el resto $<0{,}11$.
+\note{8:35--9:30 · 55 segundos. SHAP reparte la predicción de cada cliente entre sus variables; aquí sumamos las columnas one-hot de cada categórica para leerlo en variables originales. Cada punto es un cliente: a la derecha, la variable empuja hacia comprar; el color indica si el valor es alto o bajo. Conciencia ambiental y subsidio dominan con magnitudes similares, cerca de 1,7 en log-odds; conciencia alta empuja a Yes y conciencia baja a No, con un salto claro entre niveles. Sin subsidio, la contribución es fuertemente negativa, alrededor de menos tres. Ingreso es tercero y ansiedad de autonomía alta resta. Las otras nueve variables apenas mueven la predicción. Esto es lo que el modelo usa; no es una relación causal.}
+\end{frame}
+
+% 13. 9:30–10:15 · 45 segundos. Rúbrica 5: caso concreto.
+\begin{frame}{SHAP local: un comprador que el modelo no vio venir}
+Cliente \texttt{id} 316169, test. Real: \dato{Yes}. Score: \dato{0,0016} $\ll$ umbral 0,714.
+\par\smallskip
+\centering
+\includegraphics[width=0.78\textwidth,height=5.4cm,keepaspectratio]{figuras/shap_local_fn.pdf}\par
+\raggedright\small
+Sin subsidio (\dato{$-3{,}36$}) y conciencia ambiental 1 (\dato{$-3{,}18$}) anulan el ingreso alto (\dato{$+0{,}28$}). Caso elegido como el FN de menor score; no representa a todos los compradores.
+\note{9:30--10:15 · 45 segundos. Este es el comprador de test con menor score. Parte del valor base, cero en log-odds, que equivale a 0,5 por los pesos de clase. No tener subsidio resta 3,36 y la conciencia ambiental mínima resta 3,18. Su ingreso de 91 mil suma apenas 0,28. El resultado es un log-odds de menos 6,4, un score de 0,16\%. Para el modelo, este cliente es un no comprador de manual, y aun así compró. Es un recordatorio de que las dos variables dominantes pueden ocultar motivaciones que los datos no capturan. En el anexo mostramos el caso opuesto, un falso positivo con score 0,987.}
+\end{frame}
+
+% 14. 10:15–10:50 · 35 segundos. Rúbrica 2: coherencia de la ejecución.
+\begin{frame}{Lo que cambió respecto a lo declarado, y por qué}
+\begin{itemize}
+  \item \textbf{Métrica de selección:} partimos eligiendo por AP; pasamos a ROC-AUC para alinearnos con la competencia. AP se mantiene como complemento y da el mismo orden.
+  \item \textbf{PCA:} se probó en los cuatro primeros modelos; XGBoost perdió \dato{0,016} de AP y los demás no cambiaron. Se descartó.
+  \item \textbf{CatBoost:} se agregó por la retroalimentación de la sesión 2 de avance. \dato{Empató} con XGBoost.
+  \item \textbf{Sin búsqueda de hiperparámetros:} declarado como alcance; se mantuvo.
+\end{itemize}
+\par\medskip
+Todo lo reportado proviene de una única ejecución reproducible (semilla 42) del notebook entregado.
+\note{10:15--10:50 · 35 segundos. Tres decisiones cambiaron en el camino y las reportamos. Primero, en una versión inicial seleccionábamos por average precision; cambiamos a ROC-AUC porque es la métrica de la competencia; el orden de modelos es el mismo con ambas. Segundo, probamos PCA al 95\% de varianza: no mejoró ningún modelo y perjudicó a XGBoost, así que lo descartamos y lo dejamos en el anexo. Tercero, agregamos CatBoost siguiendo la retroalimentación de la segunda sesión de avance; empató con XGBoost. No hubo búsqueda de hiperparámetros, tal como declaramos. Todos los números salen de una sola ejecución del notebook con semilla fija.}
+\end{frame}
+
+% 15. 10:50–11:20 · 30 segundos. Rúbrica 6: avance en clases.
+\begin{frame}{Avance entre sesiones}
+\small
+\begin{tabularx}{\textwidth}{@{}p{1.1cm}Y@{}}
+\toprule
+\textbf{Sesión} & \textbf{Avance presentado}\\\midrule
+1 & Propuesta del dataset y del problema de clasificación.\\[1mm]
+2 & Exploración de los datos y propuesta de los modelos candidatos.\\[1mm]
+3 & Modelos preliminares bajo el protocolo común.\\[1mm]
+4 & Modelos finales, comparación y visualizaciones (SHAP).\\
+\bottomrule
+\end{tabularx}
+\par\medskip
+\textbf{Retroalimentación (sesión 2):} probar CatBoost y dar más énfasis al caso de negocio.
+\par\smallskip
+\textbf{Cómo la incorporamos:} CatBoost entró a la comparación final, donde empató con XGBoost, y el caso de negocio abre y cierra la presentación (recomendación de contacto priorizado).
+\note{10:50--11:20 · 30 segundos. Cuatro sesiones de avance: la propuesta del dataset; la exploración con los modelos candidatos; los modelos preliminares; y los modelos finales con sus visualizaciones. La retroalimentación clave llegó en la segunda sesión: probar CatBoost y reforzar el caso de negocio. La incorporamos por completo: CatBoost quedó en la comparación final, donde empató con XGBoost, y el caso de negocio pasó a abrir la presentación y a cerrarla con la recomendación de contacto priorizado.}
+\end{frame}
+
+% 16. 11:20–12:00 · 40 segundos. Rúbrica 9: recomendación de negocio.
+\begin{frame}{Recomendación: contactar al 20--30\% con mayor score}
+\begin{columns}[c,onlytextwidth]
+\column{0.62\textwidth}
+\includegraphics[width=\linewidth]{figuras/capacidad.pdf}
+\column{0.36\textwidth}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{rrr}
+\toprule
+Contactar & Captura & Compran\\\midrule
+10\% & 46\% & 80\%\\
+\dato{20\%} & \dato{76\%} & \dato{67\%}\\
+\dato{30\%} & \dato{92\%} & \dato{54\%}\\
+40\% & 97\% & 42\%\\
+Al azar & $=$ cap. & 17,5\%\\\bottomrule
+\end{tabular}
+\normalsize
+\par\medskip
+\small
+Ganancia esperada con capacidad $k$:
+$G(k)=m\cdot\VP(k)-c\cdot N(k)$.
+\par\smallskip
+Ej.\ ilustrativo ($c=\$10$, $m=\$500$ por venta incremental): contactar al 20\% rinde \dato{$\approx 3{,}8\times$} más ventas por peso que contactar al azar.
+\end{columns}
+\note{11:20--12:00 · 40 segundos. La recomendación concreta: ordenar la base por score y contactar al 20 a 30\% superior según la capacidad del equipo. Con el 20\% se captura el 76\% de los compradores y dos de cada tres contactados compran, 3,8 veces la tasa base. Con el 30\% se captura el 92\%. Pasado el 40\% el rendimiento marginal cae: cada contacto adicional rinde poco. La ganancia se calcula con el margen por venta y el costo por contacto, que debe aportar el negocio; el ejemplo con 10 y 500 es solo ilustrativo. Para impulsar la venta, el modelo además señala dos palancas: comunicar el subsidio, porque sin él casi nadie compra, y segmentar mensajes por conciencia ambiental. Ambas deben validarse con una prueba A/B antes de atribuirles causalidad.}
+\end{frame}
+
+% 17. 12:00–12:30 · 30 segundos. Rúbrica 9: recomendaciones para la gerencia.
+\begin{frame}{Recomendaciones para la gerencia}
+\begin{enumerate}
+  \item \textbf{Usar el modelo para ordenar la lista de contacto.} Llamando solo al \dato{20--30\%} superior se llega al \dato{76--92\%} de los compradores: \dato{3 a 4 veces} más ventas por contacto que llamar al azar.
+  \item \textbf{Poner el subsidio al centro del mensaje.} Sin subsidio disponible compra el \dato{0,6\%}; con subsidio, el \dato{27,5\%}. Verificar la elegibilidad del cliente antes de llamar.
+  \item \textbf{Adaptar el argumento al cliente.} La conciencia ambiental es el mayor diferenciador (\dato{52\%} de compra en el nivel alto frente a \dato{0,6\%} en el bajo): argumentario ambiental para unos, costo y conveniencia para el resto.
+  \item \textbf{Pilotear antes de escalar.} Prueba A/B de lista priorizada frente a contacto habitual, con el costo por contacto y el margen reales; el retorno exacto \dato{aún no está estimado}.
+\end{enumerate}
+\note{12:00--12:30 · 30 segundos. En términos de gestión: primero, usar el score para ordenar a quién se llama; con un quinto de la base se alcanza a tres cuartos de los compradores. Segundo, el subsidio es la palanca más fuerte del dato: debe estar en todo mensaje y conviene verificar elegibilidad antes del contacto. Tercero, adaptar el argumento según el perfil del cliente, sobre todo su conciencia ambiental. Y cuarto, antes de escalar, un piloto A/B con costos y márgenes reales, porque estas asociaciones vienen de datos sintéticos y no está estimado el retorno. Son recomendaciones de priorización comercial, no de política de subsidios.}
+\end{frame}
+
+% 18. 12:30–13:00 · 30 segundos.
+\begin{frame}{Conclusión, limitaciones y siguientes pasos}
+\textbf{Conclusión:} XGBoost (ROC-AUC \dato{0,9414} en test) ordena bien a los clientes; CatBoost es equivalente; los modelos lineales quedan \dato{0,003} por debajo. Conciencia ambiental y subsidio explican la mayor parte de la decisión.
+\par\medskip
+\textbf{Limitaciones y riesgos}
+\begin{itemize}
+  \item Datos sintéticos: las asociaciones no son causales ni transferibles sin validar.
+  \item Scores no calibrados: sirven para ordenar, no para informar una probabilidad al cliente.
+  \item Sin búsqueda de hiperparámetros ni intervalos sobre la partición.
+  \item Riesgo de sesgo: el modelo prioriza ingresos altos; revisar equidad antes de usar.
+\end{itemize}
+\par\medskip
+\textbf{Siguientes pasos:} calibrar (Platt/isotónica), prueba A/B del contacto priorizado, obtener $c$ y $m$ reales, validar con datos propios.
+\note{12:30--13:00 · 30 segundos. En resumen: el modelo ordena bien, con ROC-AUC 0,94 en test, y la elección entre XGBoost y CatBoost es indiferente para el negocio. Dos variables explican casi toda la decisión. Las limitaciones son claras: datos sintéticos, scores sin calibrar, configuraciones sin ajuste fino y una sola partición. Hay un riesgo de equidad, porque el modelo prioriza ingresos altos. Los siguientes pasos son calibrar los scores, correr una prueba A/B con contacto priorizado contra aleatorio, obtener los costos reales y validar con datos del negocio antes de desplegarlo.}
+\end{frame}
+
+\begin{frame}{}
+    \center\huge{¡Muchas Gracias!}
+\end{frame}
+
+\appendix
+% Anexos: fuera de los 13 minutos de exposición.
+
+\begin{frame}{Anexo: diccionario de variables}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{5.4cm}Y@{}}
+\toprule
+\textbf{Variable} & \textbf{Qué describe}\\\midrule
+Age, Annual\_Income\_USD & Edad e ingreso anual.\\
+Daily\_Commute\_km & Trayecto diario en km.\\
+Number\_of\_Cars\_Owned & Autos en el hogar.\\
+Charging\_Stations\_Near\_Home, \_Work & Cargadores cercanos.\\
+Environmental\_Concern\_Level & Conciencia ambiental, 1 a 5.\\
+Gender, City\_Type, Current\_Car\_Type & Género; Urban, Suburban, Rural; Sedan, SUV, Hatchback, Truck.\\
+Home\_Charging\_Possible, Subsidy\_Available & Yes/No.\\
+Range\_Anxiety\_Level & Low/Medium/High.\\
+Will\_Buy\_EV & Objetivo: Yes/No.\\\bottomrule
+\end{tabularx}
+\note{Anexo. Referencia: página de datos de la competencia Playground S6E9 y el dataset original de adopción de EV.}
+\end{frame}
+
+\begin{frame}{Anexo: métricas completas en validación y test}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+Modelo & AUC val & AUC test & AP test & $F_1$ test & Recall test & Prec. test\\\midrule
+XGBoost & 0,9413 & 0,9414 & 0,755 & 0,714 & 0,805 & 0,642\\
+CatBoost & 0,9412 & 0,9413 & 0,754 & 0,715 & 0,813 & 0,638\\
+Reg. logística & 0,9379 & 0,9379 & 0,740 & 0,704 & 0,808 & 0,624\\
+Red neuronal & 0,9379 & 0,9381 & 0,739 & 0,707 & 0,790 & 0,640\\
+SVM lineal & 0,9378 & 0,9379 & 0,740 & 0,704 & 0,802 & 0,627\\
+Siempre No & 0,5000 & 0,5000 & 0,175 & 0,000 & 0,000 & 0,000\\\bottomrule
+\end{tabular}
+\par\medskip
+\footnotesize Umbrales elegidos en validación por $F_1$: XGBoost 0,714; CatBoost 0,703; logística 0,694; SVM 0,301 (decision\_function); red 0,726. Las métricas de CatBoost en test corresponden a su propio umbral de validación.
+\note{Anexo. Tabla completa. El orden por ROC-AUC se mantiene entre validación y test.}
+\end{frame}
+
+\begin{frame}{Anexo: curvas ROC y precision--recall en test}
+\centering
+\includegraphics[width=\textwidth]{figuras/roc_pr.pdf}
+\raggedright\small Las cinco curvas casi se superponen: la diferencia entre modelos es mucho menor que la distancia a la referencia aleatoria.
+\end{frame}
+
+\begin{frame}{Anexo: umbral 0,714 frente a 0,5}
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+XGBoost en test & $t=0{,}714$ (elegido) & $t=0{,}5$\\\midrule
+VP / FN & 18.803 / 4.553 & 21.307 / 2.049\\
+FP / VN & 10.487 / 99.890 & 17.497 / 92.880\\
+Recall de Yes & 80,5\% & 91,2\%\\
+Precisión de Yes & 64,2\% & 54,9\%\\
+$F_1$ de Yes & 0,714 & 0,686\\
+Accuracy & 88,8\% & 85,4\%\\\bottomrule
+\end{tabular}
+\end{center}
+\par\medskip
+\small Con $t=0{,}5$ se capturan 2.504 compradores más a cambio de 7.010 contactos más. Si $m/c > 2{,}8$, conviene bajar el umbral. Por eso la recomendación se expresa en capacidad y no en un umbral fijo.
+\note{Anexo. El umbral por F1 pondera igual precisión y recall. Si el negocio confirma que el margen por venta supera 2,8 veces el costo por contacto, el umbral 0,5 es mejor. La curva de capacidad resuelve esto sin fijar umbral.}
+\end{frame}
+
+\begin{frame}{Anexo: capacidad de contacto, tabla completa}
+\begin{center}
+\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{rrrr}
+\toprule
+Contactados & Compradores capturados & Tasa de compra & Lift\\\midrule
+5\% & 24,5\% & 85,7\% & 4,9$\times$\\
+10\% & 45,9\% & 80,2\% & 4,6$\times$\\
+20\% & 76,4\% & 66,7\% & 3,8$\times$\\
+30\% & 92,2\% & 53,7\% & 3,1$\times$\\
+40\% & 97,2\% & 42,4\% & 2,4$\times$\\
+50\% & 98,7\% & 34,5\% & 2,0$\times$\\\bottomrule
+\end{tabular}
+\end{center}
+\par\medskip
+\small Lift $=$ tasa de compra entre contactados $/$ tasa base (17,46\%). Calculado en test ordenando por score de XGBoost.
+\end{frame}
+
+\begin{frame}{Anexo: PCA, probado y descartado}
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Modelo & AP val sin PCA & AP val con PCA & $\Delta$ AP test\\\midrule
+Regresión logística & 0,7433 & 0,7433 & 0,0000\\
+SVM lineal & 0,7430 & 0,7431 & $-0{,}0001$\\
+XGBoost & 0,7570 & 0,7416 & $-0{,}0158$\\
+Red neuronal & 0,7422 & 0,7419 & $-0{,}0016$\\\bottomrule
+\end{tabular}
+\end{center}
+\par\medskip
+\begin{itemize}
+  \item 24 columnas $\to$ 16 componentes (96,9\% de varianza), ajustado en train.
+  \item Los modelos lineales son invariantes a la rotación; XGBoost pierde las divisiones por variable original.
+  \item Resta interpretabilidad sin ganar desempeño: descartado.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Anexo: SHAP global en barras y dependencias}
+\centering
+\includegraphics[width=0.48\textwidth]{figuras/shap_barras.pdf}
+\includegraphics[width=0.5\textwidth]{figuras/shap_dependencia.pdf}
+\raggedright\small Izquierda: media de $|\mathrm{SHAP}|$. Derecha: efecto de conciencia ambiental (escalones por nivel) y de subsidio (0 = No, 1 = Yes).
+\end{frame}
+
+\begin{frame}{Anexo: SHAP local de un falso positivo}
+Cliente \texttt{id} 189879, test. Real: \textbf{No}. Score: \textbf{0,987}.
+\par\smallskip
+\centering
+\includegraphics[width=0.78\textwidth,height=5.2cm,keepaspectratio]{figuras/shap_local_fp.pdf}\par
+\raggedright\small Conciencia 5 ($+1{,}85$), ingreso 153.475 ($+1{,}03$), trayecto corto ($+0{,}63$) y subsidio ($+0{,}63$): perfil de comprador según el modelo, pero no compró.
+\end{frame}
+
+\begin{frame}{Anexo: bootstrap pareado de la diferencia en ROC-AUC}
+\begin{itemize}
+  \item 300 remuestreos de las mismas filas de validación para ambos modelos.
+  \item XGBoost $-$ CatBoost: $+0{,}00005$; IC 95\%: $[-0{,}00009;\ +0{,}00019]$. Incluye el cero.
+  \item El IC mide solo la variabilidad del conjunto de validación; no incluye cambios de semilla, partición ni hiperparámetros.
+  \item Alternativa analítica: prueba de DeLong para curvas ROC correlacionadas.
+\end{itemize}
+\par\medskip
+\small Referencias: Hanley \& McNeil (1982); DeLong et al.\ (1988); Prokhorenkova et al.\ (2018) para CatBoost; Lundberg \& Lee (2017) para SHAP.
+\end{frame}
+
+\begin{frame}{Anexo: tiempos de ajuste y configuración}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrr}
+\toprule
+Modelo & Columnas & Segundos (2 núcleos) & Iter. / árboles\\\midrule
+Regresión logística & 24 & 0,8 & 16\\
+SVM lineal & 24 & 1,9 & 6\\
+XGBoost & 24 & 6,1 & 350\\
+Red neuronal & 24 & 6,1 & 27 épocas\\
+CatBoost & 13 originales & 108,8 & 500\\\bottomrule
+\end{tabular}
+\par\medskip
+Sin advertencias de convergencia. Semilla 42 en partición y modelos; Python 3.13, scikit-learn 1.7.2, XGBoost 3.1.1, CatBoost 1.2.10, SHAP 0.54.
+\end{frame}
+
+\end{document}

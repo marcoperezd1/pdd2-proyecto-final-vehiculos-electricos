@@ -1,0 +1,24 @@
+# Datos (se descargan desde Kaggle; ver data/README.md)
+*.csv
+!resultados/*.csv
+*.csv.gz
+*.zip
+
+# Salidas temporales
+resultados_ev/
+catboost_info/
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+
+# LaTeX auxiliares
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.synctex.gz
+
+.DS_Store
