@@ -144,23 +144,3 @@ pip install -r requirements.txt
 jupyter notebook notebooks/Vehicle_analisis_final.ipynb
 ```
 
-### Compilar la presentación
-
-```bash
-cd presentacion
-pdflatex Presentacion_EV_Beamer.tex && pdflatex Presentacion_EV_Beamer.tex
-```
-
-Requiere una distribución LaTeX con `beamer` y `babel-spanish`.
-
-## Referencias
-
-- Chen, T. & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. *KDD*.
-- Prokhorenkova, L. et al. (2018). CatBoost: unbiased boosting with categorical features. *NeurIPS*.
-- Lundberg, S. & Lee, S.-I. (2017). A unified approach to interpreting model predictions. *NeurIPS*.
-- Lundberg, S. et al. (2020). From local explanations to global understanding with explainable AI for trees. *Nature Machine Intelligence*, 2(1).
-- Hanley, J. A. & McNeil, B. J. (1982). The meaning and use of the area under a ROC curve. *Radiology*, 143(1).
-- Davis, J. & Goadrich, M. (2006). The relationship between precision-recall and ROC curves. *ICML*.
-- Efron, B. & Tibshirani, R. (1993). *An Introduction to the Bootstrap*. Chapman & Hall.
-- Rousseeuw, P. J. (1987). Silhouettes: a graphical aid to the interpretation and validation of cluster analysis. *J. Comput. Appl. Math.*, 20.
-- Kohavi, R., Tang, D. & Xu, Y. (2020). *Trustworthy Online Controlled Experiments*. Cambridge University Press.
